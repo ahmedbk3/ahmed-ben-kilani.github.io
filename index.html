@@ -1,0 +1,1437 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ahmed@insat:~$ portfolio</title>
+<meta name="description" content="Ahmed Ben Kilani — Networks, IoT & Security Engineer. INSAT Tunis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* =============================================
+   ROOT VARIABLES — CRT GREEN PHOSPHOR THEME
+============================================= */
+:root {
+  --black:    #ffffff;
+  --deep:     #f4f6f0;
+  --surface:  #eef2e8;
+  --surface2: #e4ede0;
+  --panel:    #dae8d4;
+  --border:   #b0d4a8;
+  --border2:  #78b86e;
+  --dim:      #4a8a40;
+  --mid:      #2e6e24;
+  --text:     #1a4f12;
+  --bright:   #0d3a08;
+  --white:    #061f03;
+  --amber:    #8a5200;
+  --red:      #aa2200;
+  --blue:     #0044aa;
+  --cyan:     #006655;
+  --glow-sm:  0 0 6px rgba(80,160,60,0.25);
+  --glow-md:  0 0 12px rgba(80,160,60,0.2), 0 0 24px rgba(80,160,60,0.1);
+  --glow-lg:  0 0 18px rgba(80,160,60,0.3), 0 0 40px rgba(80,160,60,0.12);
+  --glow-text: 0 0 6px rgba(80,160,60,0.4), 0 0 16px rgba(80,160,60,0.2);
+}
+/* =============================================
+   RESET & BASE
+============================================= */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 19px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  cursor: none;
+  min-height: 100vh;
+}
+
+/* Scanlines overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 9000; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent calc(var(--scanline-size) - 1px),
+    rgba(0,0,0,0.15) var(--scanline-size)
+  );
+  animation: scanFlicker 8s linear infinite;
+}
+
+/* CRT vignette */
+/* TO */
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 8999; pointer-events: none;
+  background: radial-gradient(ellipse at center,
+    transparent 75%,
+    rgba(0,0,0,0.08) 100%
+  );
+}
+
+@keyframes scanFlicker {
+  0%,99% { opacity:1; }
+  99.5%  { opacity:0.97; }
+  100%   { opacity:1; }
+}
+
+/* Subtle screen curvature sim */
+#crt-wrap {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: 0;
+  box-shadow: inset 0 0 80px rgba(0,0,0,0.8);
+}
+
+::selection { background: var(--bright); color: var(--black); }
+* { cursor: none !important; }
+
+/* =============================================
+   CUSTOM CURSOR — terminal block
+============================================= */
+#cursor {
+  position: fixed; z-index: 10000; pointer-events: none;
+  width: 10px; height: 18px;
+  background: var(--bright);
+  box-shadow: var(--glow-sm);
+  transform: translate(-2px, -14px);
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+#cursor.typing { animation: none; opacity:1; }
+#cursor.link { width:20px; height:20px; border-radius:50%; border:2px solid var(--bright); background:transparent; transform:translate(-10px,-10px); animation:none; box-shadow:var(--glow-md); }
+
+/* =============================================
+   BOOT SCREEN
+============================================= */
+#boot-screen {
+  position: fixed; inset:0; z-index:7000;
+  background: var(--black);
+  display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
+  padding: 3rem 4rem;
+  font-family: var(--mono);
+  font-size: 13px;
+  transition: opacity 0.5s ease;
+}
+#boot-screen.fade-out { opacity:0; pointer-events:none; }
+#boot-screen.hidden { display:none; }
+
+.boot-line {
+  color: var(--text);
+  line-height: 1.7;
+  white-space: pre;
+  overflow: hidden;
+  max-width: 0;
+  animation: typeOut var(--dur, 0.5s) var(--delay, 0s) forwards;
+}
+.boot-line.dim  { color: var(--dim); }
+.boot-line.ok   { color: var(--bright); }
+.boot-line.warn { color: var(--amber); }
+.boot-line.err  { color: var(--red); }
+.boot-line.head { color: var(--white); font-family: var(--display); font-size: 11px; letter-spacing: 0.15em; }
+.boot-spacer { height: 0.6rem; }
+
+@keyframes typeOut {
+  from { max-width: 0; }
+  to   { max-width: 100ch; }
+}
+
+/* =============================================
+   NAVIGATION — terminal statusbar
+============================================= */
+nav {
+  position: fixed; top:0; left:0; right:0; z-index:500;
+  background: var(--deep);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.8);
+}
+nav::before {
+  content: '';
+  position: absolute; bottom:0; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--dim), transparent);
+}
+
+.nav-left   { display:flex; align-items:center; gap:0; }
+.nav-center { display:flex; align-items:center; gap:2.5rem; }
+.nav-right  { display:flex; align-items:center; gap:1rem; }
+
+.nav-tab {
+  padding: 0 1.25rem;
+  height: 44px;
+  display: inline-flex; align-items: center;
+  border-right: 1px solid var(--border);
+  color: var(--dim);
+  font-size: 11px; letter-spacing: 0.08em;
+  transition: color 0.15s, background 0.15s;
+  text-decoration: none;
+}
+.nav-tab:first-child { border-left:1px solid var(--border); }
+.nav-tab:hover { color: var(--bright); background: var(--surface2); }
+.nav-tab.active { color: var(--bright); background: var(--surface); }
+
+.nav-id {
+  font-family: var(--display); font-size: 10px; letter-spacing: 0.15em;
+  color: var(--mid); text-transform: uppercase;
+  padding: 0 1.5rem; border-right: 1px solid var(--border);
+  height: 44px; display:flex; align-items:center;
+}
+.nav-id span { color: var(--bright); text-shadow: var(--glow-text); }
+
+.nav-prompt { font-size:11px; color:var(--dim); }
+.nav-prompt span { color: var(--text); }
+
+.nav-clock { font-size:11px; color:var(--dim); font-family:var(--vt); font-size:14px; }
+
+.nav-status {
+  display:flex; align-items:center; gap:6px;
+  padding: 3px 10px; border:1px solid var(--border);
+  border-radius: 2px; font-size:10px; letter-spacing:0.1em;
+  color: var(--bright);
+}
+.nav-status::before {
+  content:''; width:6px; height:6px; border-radius:50%;
+  background: var(--bright); box-shadow: var(--glow-sm);
+  animation: statusBlink 2s ease infinite;
+}
+@keyframes statusBlink {
+  0%,100%{opacity:1;} 50%{opacity:0.4;}
+}
+
+/* =============================================
+   LAYOUT
+============================================= */
+#app { padding-top: 44px; }
+.container { max-width: 1400px; margin: 0 auto; padding: 0 3rem; }
+===================
+   SECTION HEADERS — terminal style
+============================================= */
+.sec-label {
+  display: flex; align-items: center; gap: 1rem;
+  margin-bottom: 3rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.sec-label::before {
+  content: attr(data-cmd);
+  font-size: 11px; letter-spacing: 0.1em;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.sec-h {
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 700; letter-spacing: 0.08em;
+  color: var(--bright);
+  text-shadow: var(--glow-text);
+  text-transform: uppercase;
+}
+.sec-line {
+  flex:1; height:1px;
+  background: linear-gradient(90deg, var(--border2), var(--border), transparent);
+}
+
+section { padding: 5rem 0; border-bottom: 1px solid var(--border); }
+section:last-child { border-bottom: none; }
+
+/* =============================================
+   HERO — full terminal window
+============================================= */
+.hero-wrap {
+  min-height: calc(100vh - 44px);
+  display: flex; align-items: center;
+  padding: 4rem 0;
+  position: relative;
+}
+
+/* animated background grid */
+.hero-bg {
+  position: absolute; inset:0; overflow:hidden; pointer-events:none;
+}
+.hero-bg-grid {
+  position:absolute; inset:-10%;
+  background-image:
+    linear-gradient(rgba(61,214,104,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(61,214,104,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: gridDrift 20s linear infinite;
+}
+@keyframes gridDrift {
+  from { transform: translateY(0); }
+  to   { transform: translateY(40px); }
+}
+.hero-bg-glow {
+  position:absolute; bottom:-20%; left:-10%;
+  width:70%; height:70%;
+  background: radial-gradient(ellipse, rgba(61,214,104,0.05) 0%, transparent 70%);
+  animation: glowPulse 4s ease-in-out infinite alternate;
+}
+@keyframes glowPulse {
+  from { opacity:0.5; transform:scale(1); }
+  to   { opacity:1; transform:scale(1.1); }
+}
+
+.hero-inner {
+  position: relative; z-index:1;
+  display: grid; grid-template-columns: 1.15fr 1fr; gap: 4rem; align-items: start;
+  width:100%;
+}
+
+/* Terminal window */
+.term-window {
+  border: 1px solid var(--border2);
+  border-radius: var(--crt-radius);
+  overflow: hidden;
+  box-shadow: var(--glow-md), 0 0 0 1px rgba(61,214,104,0.05);
+  background: var(--surface);
+}
+.term-bar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 0.55rem 1rem;
+  display: flex; align-items: center; gap: 0.75rem;
+}
+.term-dot { width:10px; height:10px; border-radius:50%; }
+.term-dot.close  { background:#ff5f57; box-shadow: 0 0 4px rgba(255,95,87,0.5); }
+.term-dot.min    { background:#ffbd2e; box-shadow: 0 0 4px rgba(255,189,46,0.5); }
+.term-dot.max    { background:#28c940; box-shadow: 0 0 4px rgba(40,201,64,0.5); }
+.term-title { font-size:11px; color:var(--dim); margin-left:auto; margin-right:auto; letter-spacing:0.1em; }
+.term-body { padding: 1.5rem 1.75rem; font-size:13px; line-height:1.75; }
+
+.prompt { color: var(--mid); }
+.prompt span { color: var(--bright); }
+.cmd   { color: var(--white); }
+.out   { color: var(--text); }
+.out.dim { color: var(--dim); font-size:15px; }
+.out.val { color: var(--white); }
+.out.hi  { color: var(--bright); text-shadow: var(--glow-text); }
+.out.amber { color: var(--amber); }
+.out.cyan  { color: var(--cyan); }
+.out.blue  { color: var(--blue); }
+.term-gap { height:0.8rem; }
+
+.typing-cursor {
+  display:inline-block; width:8px; height:14px;
+  background: var(--bright); vertical-align:middle;
+  animation: blink 1s step-end infinite;
+  margin-left:2px;
+}
+
+/* Hero right panel — big name + stats */
+.hero-right { display:flex; flex-direction:column; gap:2rem; padding-top:0.5rem; }
+
+.hero-name {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(3rem, 6vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--bright);
+  text-shadow: 0 0 20px rgba(61,214,104,0.6), 0 0 60px rgba(61,214,104,0.2);
+}
+.hero-name .dim { color: var(--dim); display:block; font-size:0.42em; letter-spacing:0.12em; margin-bottom:0.3em; font-weight:400; }
+.hero-role {
+  font-size:11px; letter-spacing:0.2em; text-transform:uppercase;
+  color: var(--mid); margin-top:0.75rem; display:block;
+}
+
+.hero-badges { display:flex; flex-direction:column; gap:8px; }
+.badge {
+  display:flex; align-items:center; gap:10px;
+  padding:8px 12px; border:1px solid var(--border);
+  border-radius:2px; font-size:13px;
+  background: var(--surface);
+  transition: border-color 0.15s, background 0.15s;
+}
+.badge:hover { border-color: var(--border2); background: var(--surface2); }
+.badge-icon { color: var(--mid); font-size:15px; width:16px; text-align:center; }
+.badge-text { color: var(--dim); }
+.badge-val  { color: var(--text); margin-left:auto; font-size:12px; }
+
+.hero-links-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:0.5rem; }
+.hl {
+  font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
+  padding: 6px 14px; border:1px solid var(--border);
+  border-radius:2px; color: var(--dim);
+  transition: all 0.15s;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.hl:hover { border-color: var(--bright); color: var(--bright); background: rgba(61,214,104,0.05); box-shadow: var(--glow-sm); }
+.hl.primary { border-color: var(--bright); color: var(--black); background: var(--bright); box-shadow: var(--glow-md); }
+.hl.primary:hover { background: var(--white); box-shadow: var(--glow-lg); }
+.hl svg { width:12px; height:12px; }
+
+.status-line {
+  display:flex; align-items:center; gap:8px;
+  font-size:11px; color: var(--mid);
+  padding: 8px 0; border-top: 1px solid var(--border);
+}
+.status-line::before {
+  content:'●'; color: var(--bright); font-size:8px;
+  text-shadow: var(--glow-sm);
+  animation: statusBlink 2s ease infinite;
+}
+
+/* =============================================
+   ABOUT
+============================================= */
+.about-grid { display:grid; grid-template-columns:1.5fr 1fr; gap:4rem; }
+
+.about-text p {
+  font-size:16px; line-height:1.85; color: var(--text);
+  margin-bottom:1.1rem;
+}
+.about-text p strong { color: var(--bright); font-weight:normal; text-shadow: var(--glow-sm); }
+.about-text p .comment { color: var(--dim); font-style: italic; }
+
+.sidebar-panel {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--crt-radius);
+  overflow: hidden;
+}
+.sp-head {
+  background: var(--panel); border-bottom:1px solid var(--border);
+  padding: 0.6rem 1rem; font-size:10px; letter-spacing:0.15em; color: var(--dim);
+  text-transform:uppercase;
+}
+.sp-head span { color: var(--mid); }
+.sp-body { padding:1rem; }
+.sp-row {
+  display:flex; justify-content:space-between; align-items:baseline;
+  padding: 0.5rem 0; border-bottom:1px solid var(--border);
+  font-size:15px;
+}
+.sp-row:last-child { border-bottom:none; }
+.sp-key { color: var(--dim); }
+.sp-val { color: var(--text); text-align:right; font-size:14px; max-width:55%; }
+.sp-val a { color: var(--blue); text-decoration:none; }
+.sp-val a:hover { text-decoration: underline; }
+
+.lang-bar { display:flex; flex-direction:column; gap:6px; padding:0.75rem 0; }
+.lb-row { display:flex; align-items:center; gap:8px; font-size:11px; }
+.lb-name { color: var(--dim); width:55px; }
+.lb-track { flex:1; height:3px; background:var(--border); border-radius:1px; overflow:hidden; }
+.lb-fill  { height:100%; background:var(--text); border-radius:1px; transition:width 1s ease; }
+.lb-fill.bright { background: var(--bright); box-shadow: var(--glow-sm); }
+.lb-pct { color: var(--mid); font-size:10px; width:28px; text-align:right; }
+
+/* =============================================
+   SKILLS — like a system info readout
+============================================= */
+.skills-os {
+  display: grid; grid-template-columns:1fr 1fr; gap:0;
+  border:1px solid var(--border); border-radius:var(--crt-radius); overflow:hidden;
+}
+.skill-block {
+  border-right:1px solid var(--border); border-bottom:1px solid var(--border);
+  padding:1.5rem;
+  background: var(--surface);
+  transition:background 0.15s;
+}
+.skill-block:nth-child(2n) { border-right:none; }
+.skill-block:nth-child(n+3) { border-bottom:none; }
+.skill-block:hover { background: var(--surface2); }
+.skill-cat {
+  font-size:9px; letter-spacing:0.2em; text-transform:uppercase;
+  color:var(--dim); margin-bottom:1rem;
+  display:flex; align-items:center; gap:8px;
+}
+.skill-cat::before { content:'$'; color:var(--mid); }
+.skill-items { display:flex; flex-wrap:wrap; gap:5px; }
+.sk {
+  font-size:14px; padding:3px 8px;
+  border:1px solid var(--border); border-radius:1px;
+  color: var(--text); background: transparent;
+  transition: all 0.12s;
+  letter-spacing:0.03em;
+}
+.sk:hover { border-color: var(--bright); color: var(--bright); background: rgba(61,214,104,0.05); }
+.sk.hot { border-color: var(--dim); color: var(--bright); background: rgba(61,214,104,0.07); }
+.sk.warm { border-color: var(--border); color: var(--cyan); }
+
+/* =============================================
+   PROJECTS — table / log style
+============================================= */
+.proj-table-header {
+  display:grid; grid-template-columns:40px 1fr 80px 100px 120px 90px;
+  gap:1rem; align-items:center;
+  padding:0.5rem 1rem;
+  background: var(--panel);
+  border:1px solid var(--border); border-bottom:none;
+  border-radius: var(--crt-radius) var(--crt-radius) 0 0;
+  font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--dim);
+}
+
+.proj-row {
+  display:grid; grid-template-columns:40px 1fr 80px 100px 120px 90px;
+  gap:1rem; align-items:start;
+  padding:1.5rem 1rem;
+  border:1px solid var(--border); border-top:none;
+  background: var(--surface);
+  transition: background 0.15s, border-color 0.15s;
+  cursor:pointer;
+  position:relative;
+}
+.proj-row:last-child { border-radius:0 0 var(--crt-radius) var(--crt-radius); }
+.proj-row::before {
+  content:'';
+  position:absolute; left:0; top:0; bottom:0; width:2px;
+  background: transparent;
+  transition: background 0.15s;
+}
+.proj-row:hover { background: var(--surface2); border-color: var(--border2); }
+.proj-row:hover::before { background: var(--bright); box-shadow: var(--glow-sm); }
+
+.proj-idx { font-size:11px; color:var(--border2); font-family:var(--vt); font-size:16px; padding-top:2px; }
+.proj-main {}
+.proj-name {
+  font-family: var(--display); font-size:17px; font-weight:700;
+  color: var(--bright); letter-spacing:0.05em;
+  text-shadow: var(--glow-sm);
+  margin-bottom:5px;
+}
+.proj-row:hover .proj-name { text-shadow: var(--glow-text); }
+.proj-short { font-size:15px; color:var(--text); line-height:1.6; }
+.proj-status { padding-top:3px; }
+.pst {
+  font-size:10px; padding:2px 8px; border:1px solid;
+  border-radius:1px; letter-spacing:0.08em; display:inline-block;
+}
+.pst.active  { border-color:rgba(255,179,71,0.4); color:var(--amber); background:rgba(255,179,71,0.08); }
+.pst.live    { border-color:rgba(61,214,104,0.4); color:var(--bright); background:rgba(61,214,104,0.08); }
+.pst.hw      { border-color:rgba(0,255,224,0.4); color:var(--cyan); background:rgba(0,255,224,0.08); }
+.proj-stack { display:flex; flex-wrap:wrap; gap:4px; padding-top:3px; }
+.stk { font-size:13px; color:var(--dim); padding:1px 5px; border:1px solid var(--border); letter-spacing:0.03em; }
+
+/* Expanded project detail */
+.proj-detail {
+  display:block;
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+  margin-top: 0.75rem;
+}
+
+
+.detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:2rem; }
+.detail-section { }
+.detail-head { font-size:10px; letter-spacing:0.15em; color:var(--dim); text-transform:uppercase; margin-bottom:0.6rem; }
+.detail-bullets { list-style:none; display:flex; flex-direction:column; gap:5px; }
+.detail-bullets li { font-size:15px; color:var(--text); padding-left:1.2rem; position:relative; line-height:1.5; }
+.detail-bullets li::before { content:'→'; position:absolute; left:0; color:var(--mid); }
+
+code { font-family:var(--mono); font-size:11px; background:var(--panel); border:1px solid var(--border); padding:1px 5px; border-radius:1px; color:var(--cyan); }
+
+.proj-links-row { display:flex; flex-wrap:wrap ;gap:8px; margin-top:1rem; }
+
+/* Gallery */
+.gallery-strip { margin-top:1rem; }
+.gallery-head { font-size:10px; letter-spacing:0.15em; color:var(--dim); text-transform:uppercase; margin-bottom:0.5rem; }
+.gallery-scroll { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+.gallery-scroll::-webkit-scrollbar { height:3px; }
+.gallery-scroll::-webkit-scrollbar-track { background:var(--border); }
+.gallery-scroll::-webkit-scrollbar-thumb { background:var(--dim); }
+.gallery-thumb {
+  width:180px; height:130px; object-fit:cover; flex-shrink:0;
+  border:1px solid var(--border); border-radius:1px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  filter: saturate(0.3) brightness(0.8);
+}
+.gallery-thumb:hover { border-color:var(--bright); box-shadow:var(--glow-sm); filter:saturate(0.5) brightness(1); }
+
+/* Lightbox */
+.lightbox {
+  position:fixed; inset:0; z-index:9500;
+  background:rgba(2,11,5,0.96);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; visibility:hidden; transition:opacity 0.3s;
+}
+.lightbox.open { opacity:1; visibility:visible; }
+.lightbox img { max-width:88%; max-height:88%; border:1px solid var(--border2); box-shadow:var(--glow-lg); filter:saturate(0.5); }
+.lb-close { position:absolute; top:1.5rem; right:2rem; font-size:1.8rem; color:var(--dim); cursor:pointer; transition:color 0.15s; }
+.lb-close:hover { color:var(--bright); }
+
+/* =============================================
+   EXPERIENCE
+============================================= */
+.exp-grid { display:grid; grid-template-columns:1fr 1fr; gap:2rem; }
+
+.exp-card {
+  border: 1px solid var(--border);
+  border-radius: var(--crt-radius);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.exp-card:hover { border-color: var(--border2); }
+
+.exp-head {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 1.25rem;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.exp-org { font-family:var(--display); font-size:14px; letter-spacing:0.1em; color:var(--bright); text-shadow:var(--glow-sm); }
+.exp-date { font-size:13px; color:var(--dim); }
+.exp-body { padding:1.25rem; }
+.exp-role { font-size:13px; letter-spacing:0.15em; text-transform:uppercase; color:var(--cyan); margin-bottom:1rem; }
+.exp-pts { list-style:none; display:flex; flex-direction:column; gap:6px; }
+.exp-pts li { font-size:15px; line-height:1.6; color:var(--text); padding-left:1.2rem; position:relative; }
+.exp-pts li::before { content:'$'; position:absolute; left:0; color:var(--mid); font-size:14px; }
+
+/* Carousel inside exp card */
+.carousel-wrap { margin-top:1rem; border-top:1px solid var(--border); padding-top:1rem; position:relative; max-width:420px; }
+.carousel-slides { position:relative; width:100%; }
+.c-slide { width:100%; display:none; border:1px solid var(--border); filter:none; }
+.c-slide.active { display:block; }
+.c-controls { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+.c-btn { background:var(--panel); border:1px solid var(--border); color:var(--dim); padding:3px 10px; font-size:11px; transition:all 0.12s; border-radius:1px; }
+.c-btn:hover { border-color:var(--bright); color:var(--bright); }
+.c-dots { display:flex; gap:5px; }
+.c-dot { width:6px; height:6px; border-radius:50%; background:var(--border2); transition:background 0.15s; }
+.c-dot.on { background:var(--bright); box-shadow:var(--glow-sm); }
+
+/* =============================================
+   NOW — status panels
+============================================= */
+.now-panels { display:grid; grid-template-columns:repeat(3,1fr); gap:0; border:1px solid var(--border); border-radius:var(--crt-radius); overflow:hidden; }
+.now-panel {
+  border-right:1px solid var(--border);
+  padding:1.5rem;
+  background: var(--surface);
+  transition:background 0.15s;
+}
+.now-panel:last-child { border-right:none; }
+.now-panel:hover { background:var(--surface2); }
+.now-icon { font-size:1.2rem; margin-bottom:0.75rem; display:block; filter:drop-shadow(0 0 4px currentColor); }
+.now-title { font-family:var(--display); font-size:11px; letter-spacing:0.08em; color:var(--bright); margin-bottom:0.6rem; text-transform:uppercase; }
+.now-desc { font-size:15px; color:var(--text); line-height:1.6; }
+.now-tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:0.75rem; }
+.ntag { font-size:10px; color:var(--dim); border:1px solid var(--border); padding:1px 6px; }
+
+/* =============================================
+   EDUCATION
+============================================= */
+.edu-grid { display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--border); border-radius:var(--crt-radius); overflow:hidden; }
+.edu-item { padding:1.5rem; background:var(--surface); border-right:1px solid var(--border); }
+.edu-item:last-child { border-right:none; }
+.edu-school { font-family:var(--display); font-size:14px; letter-spacing:0.1em; color:var(--bright); text-shadow:var(--glow-sm); margin-bottom:4px; }
+.edu-deg { font-size:13px; color:var(--text); margin-bottom:4px; line-height:1.5; }
+.edu-note { font-size:13px; color:var(--dim); line-height:1.5; }
+.edu-yr { font-size:12px; color:var(--border2); margin-top:6px; letter-spacing:0.1em; }
+
+/* =============================================
+   CONTACT
+============================================= */
+.contact-grid { display:grid; grid-template-columns:1.2fr 1fr; gap:4rem; }
+
+.contact-text p { font-size:16px; line-height:1.8; color:var(--text); margin-bottom:1rem; }
+.contact-text p strong { color:var(--bright); font-weight:normal; }
+
+.contact-term {
+  border:1px solid var(--border);
+  border-radius:var(--crt-radius); overflow:hidden;
+  background:var(--surface);
+}
+.contact-term-bar {
+  background:var(--panel); border-bottom:1px solid var(--border);
+  padding:0.5rem 1rem; font-size:10px; color:var(--dim); letter-spacing:0.12em;
+}
+.contact-term-body { padding:1rem 1.25rem; }
+.ct-row { padding:0.5rem 0; border-bottom:1px solid var(--border); display:flex; align-items:baseline; gap:0.75rem; }
+.ct-row:last-child { border-bottom:none; }
+.ct-key { font-size:11px; color:var(--mid); width:65px; flex-shrink:0; }
+.ct-val { font-size:15px; color:var(--text); }
+.ct-val a { color:var(--blue); text-decoration:none; }
+.ct-val a:hover { text-decoration:underline; color:var(--bright); }
+
+.avail-block {
+  margin-top:1.25rem; padding:1rem 1.25rem;
+  border:1px solid rgba(61,214,104,0.25);
+  background:rgba(61,214,104,0.04);
+  border-radius:var(--crt-radius);
+}
+.avail-head { font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:var(--bright); margin-bottom:0.5rem; }
+.avail-text { font-size:12px; color:var(--text); line-height:1.6; }
+.avail-text strong { color:var(--bright); font-weight:normal; }
+
+/* =============================================
+   FOOTER
+============================================= */
+footer {
+  padding: 1.5rem 2.5rem;
+  border-top:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:13px;
+  background: var(--deep);
+}
+.footer-l { color:var(--dim); }
+.footer-l span { color:var(--mid); }
+.footer-r { display:flex; gap:1.5rem; }
+.footer-r a { color:var(--border2); text-decoration:none; letter-spacing:0.08em; transition:color 0.15s; }
+.footer-r a:hover { color:var(--text); }
+
+/* =============================================
+   REVEAL ANIMATIONS
+============================================= */
+.reveal { opacity:0; transform:translateY(16px); transition:opacity 0.5s ease, transform 0.5s ease; }
+.reveal.vis { opacity:1; transform:none; }
+.d1 { transition-delay:0.08s; }
+.d2 { transition-delay:0.16s; }
+.d3 { transition-delay:0.24s; }
+.d4 { transition-delay:0.32s; }
+
+/* =============================================
+   RESPONSIVE
+============================================= */
+@media(max-width:900px) {
+  .hero-inner { grid-template-columns:1fr; }
+  .hero-right { order:-1; }
+  .about-grid, .exp-grid, .contact-grid, .detail-grid { grid-template-columns:1fr; }
+  .skills-os { grid-template-columns:1fr; }
+  .now-panels { grid-template-columns:1fr; }
+  .edu-grid { grid-template-columns:1fr; }
+  .proj-table-header, .proj-row { grid-template-columns:30px 1fr 80px; }
+  .proj-row > *:nth-child(n+5) { display:none; }
+  .nav-center { display:none; }
+}
+</style>
+</head>
+<body>
+<div id="crt-wrap"></div>
+<div id="cursor"></div>
+
+<!-- =============================================
+   BOOT SCREEN
+============================================== -->
+<div id="boot-screen">
+  <div class="boot-line head" style="--dur:0.01s;--delay:0s">BIOS v2.6.1 — AHMED-BK-INSAT-RT</div>
+  <div class="boot-spacer"></div>
+  <div class="boot-line dim" style="--dur:0.3s;--delay:0.15s">Initializing memory banks........... OK</div>
+  <div class="boot-line dim" style="--dur:0.3s;--delay:0.5s">Loading kernel modules................. OK</div>
+  <div class="boot-line dim" style="--dur:0.3s;--delay:0.85s">Mounting /dev/portfolio ............... OK</div>
+  <div class="boot-line dim" style="--dur:0.3s;--delay:1.1s">Checking network interfaces............ OK</div>
+  <div class="boot-line warn" style="--dur:0.3s;--delay:1.4s">WARNING: Extraordinary project count detected</div>
+  <div class="boot-line dim" style="--dur:0.3s;--delay:1.7s">Calibrating RF subsystem............... OK</div>
+  <div class="boot-line dim" style="--dur:0.3s;--delay:2.0s">Loading ESP32 firmware libs............ OK</div>
+  <div class="boot-line dim" style="--dur:0.3s;--delay:2.3s">Starting Python runtime................ OK</div>
+  <div class="boot-line dim" style="--dur:0.3s;--delay:2.55s">Importing malware detection engine..... OK</div>
+  <div class="boot-line dim" style="--dur:0.3s;--delay:2.8s">Connecting to INSAT backbone........... OK</div>
+  <div class="boot-spacer"></div>
+  <div class="boot-line ok" style="--dur:0.2s;--delay:3.1s">System ready. Welcome, recruiter.</div>
+  <div class="boot-spacer"></div>
+  <div class="boot-line" style="--dur:0.01s;--delay:3.4s">Type <span style="color:#57ff80">./portfolio --launch</span> to continue...</div>
+</div>
+
+<!-- =============================================
+   MAIN APP
+============================================== -->
+<div id="app" style="opacity:0; transition:opacity 0.6s ease;">
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-left">
+    <span class="nav-id">AHM<span>ED</span></span>
+    <a href="#about" class="nav-tab">about</a>
+    <a href="#skills" class="nav-tab">skills</a>
+    <a href="#projects" class="nav-tab">projects</a>
+    <a href="#experience" class="nav-tab">experience</a>
+    <a href="#contact" class="nav-tab">contact</a>
+  </div>
+  <div class="nav-right">
+    <span class="nav-prompt">ahmed@insat:<span>~$</span></span>
+    <span class="nav-clock" id="nav-clock">00:00:00</span>
+    <span class="nav-status">OPEN TO HIRE</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="container">
+  <div class="hero-wrap">
+    <div class="hero-bg">
+      <div class="hero-bg-grid"></div>
+      <div class="hero-bg-glow"></div>
+    </div>
+    <div class="hero-inner">
+      <!-- Terminal window -->
+      <div class="term-window reveal">
+        <div class="term-bar">
+          <div class="term-dot close"></div>
+          <div class="term-dot min"></div>
+          <div class="term-dot max"></div>
+          <span class="term-title">ahmed@insat: ~/portfolio</span>
+        </div>
+        <div class="term-body">
+<div><span class="prompt">ahmed@insat <span style="color:var(--border2)">~/portfolio</span> $</span> <span class="cmd">whoami --verbose</span></div>
+<div class="term-gap"></div>
+<div class="out dim"># Scanning profile...</div>
+<div class="term-gap"></div>
+<div class="out"><span style="color:var(--dim)">name        </span><span class="out val">Ahmed Ben Kilani</span></div>
+<div class="out"><span style="color:var(--dim)">university  </span><span class="out val">INSAT Tunis — RT Engineering</span></div>
+<div class="out"><span style="color:var(--dim)">year        </span><span class="out val">3rd year (1st cycle ingénieur)</span></div>
+<div class="out"><span style="color:var(--dim)">domain      </span><span class="out hi">Networks · IoT · Security</span></div>
+<div class="out"><span style="color:var(--dim)">location    </span><span class="out val">Tunis, Tunisia (Centre Urbain Nord)</span></div>
+<div class="term-gap"></div>
+<div><span class="prompt">ahmed@insat <span style="color:var(--border2)">~/portfolio</span> $</span> <span class="cmd">cat skills.summary</span></div>
+<div class="term-gap"></div>
+<div class="out dim"># Hardware → RF layer → IP stack → Application layer</div>
+<div class="out">ESP32 · C/C++ · Python · TCP/IP · VLAN · Docker · Linux</div>
+<div class="out">Wireshark · MQTT · ONNX · Bash · SQL · Git</div>
+<div class="term-gap"></div>
+<div><span class="prompt">ahmed@insat <span style="color:var(--border2)">~/portfolio</span> $</span> <span class="cmd">ls projects/</span></div>
+<div class="term-gap"></div>
+<div class="out"><span class="out amber">malviz/</span>          <span class="out cyan">wifi-spectrum/</span>   <span class="out blue">midi-udp/</span></div>
+<div class="out dim">malware-detector     802.11 rf scanner    real-time lighting</div>
+<div class="term-gap"></div>
+<div><span class="prompt">ahmed@insat <span style="color:var(--border2)">~/portfolio</span> $</span> <span class="cmd">grep -i "internship" status.conf</span></div>
+<div class="term-gap"></div>
+<div class="out hi">SEEKING: Summer internship — June 2026</div>
+<div class="out dim">DOMAINS: DevOps · Cloud · IoT · NetSec</div>
+<div class="term-gap"></div>
+<div><span class="prompt">ahmed@insat <span style="color:var(--border2)">~/portfolio</span> $</span> <span class="typing-cursor"></span></div>
+        </div>
+      </div>
+
+      
+      <div class="hero-right reveal d2">
+  <div style="display:flex; align-items:flex-start; gap:2rem;">
+    
+    <!-- PHOTO -->
+    <div style="flex-shrink:0; position:relative;">
+      <div style="
+        width: 240px; height: 280px;
+        border: 1px solid var(--border2);
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: 0 0 24px rgba(80,160,60,0.25), 0 0 60px rgba(80,160,60,0.1);
+        position: relative;
+      ">
+        <img src="ahmed-photo.png" alt="Ahmed Ben Kilani" style="
+          width: 100%; height: 100%;
+          object-fit: cover;
+          object-position: center top;
+          display: block;
+          filter: contrast(1.05) brightness(1.05);
+        ">
+        <!-- scanline overlay on photo -->
+        <div style="
+          position:absolute; inset:0; pointer-events:none;
+          background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.06) 3px);
+        "></div>
+      </div>
+      <!-- corner accents -->
+      <div style="position:absolute; top:-4px; left:-4px; width:12px; height:12px; border-top:2px solid var(--bright); border-left:2px solid var(--bright);"></div>
+      <div style="position:absolute; top:-4px; right:-4px; width:12px; height:12px; border-top:2px solid var(--bright); border-right:2px solid var(--bright);"></div>
+      <div style="position:absolute; bottom:-4px; left:-4px; width:12px; height:12px; border-bottom:2px solid var(--bright); border-left:2px solid var(--bright);"></div>
+      <div style="position:absolute; bottom:-4px; right:-4px; width:12px; height:12px; border-bottom:2px solid var(--bright); border-right:2px solid var(--bright);"></div>
+      <!-- label under photo -->
+      <div style="text-align:center; margin-top:8px; font-size:10px; letter-spacing:0.12em; color:var(--dim);">AHMED_BK.PNG</div>
+    </div>
+
+    <!-- NAME + REST -->
+    <div style="flex:1;">
+      <div class="hero-name">
+        <span class="dim">// engineer</span>
+        Ahmed<br>Ben Kilani
+      </div>
+      <span class="hero-role">Networks · IoT · Security — INSAT RT</span>
+    </div>
+  </div>
+
+  <!-- badges, links, status stay exactly the same below -->
+  <div class="hero-badges">
+    <div class="badge">
+            <span class="badge-icon">📡</span>
+            <span class="badge-text">RF / Wi-Fi spectrum analysis</span>
+            <span class="badge-val">ESP32 + Python</span>
+          </div>
+          <div class="badge">
+            <span class="badge-icon">🔒</span>
+            <span class="badge-text">Malware detection engine</span>
+            <span class="badge-val">CNN · ONNX · PyPI</span>
+          </div>
+          <div class="badge">
+            <span class="badge-icon">🌐</span>
+            <span class="badge-text">Real-time UDP protocol design</span>
+            <span class="badge-val">sub-10ms latency</span>
+          </div>
+          <div class="badge">
+            <span class="badge-icon">🖥️</span>
+            <span class="badge-text">Enterprise network admin</span>
+            <span class="badge-val">IBITEK Group</span>
+          </div>
+  </div>
+  <div class="hero-links-row">
+    <a href="https://github.com/ahmedbk3" target="_blank" class="hl primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+            GitHub
+          </a>
+          <a href="https://linkedin.com/in/ahmed-ben-kilani" target="_blank" class="hl">LinkedIn</a>
+          <a href="mailto:ahmed.benkilani@insat.ucar.tn" class="hl">Email</a>
+          <a href="tel:+21658449330" class="hl">+216 58 449 330</a>
+  </div>
+  <div class="status-line">Open for summer internship · Available from June 15, 2026</div>
+</div>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="sec-label reveal" data-cmd="cat README.md">
+      <div class="sec-h">About</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="about-grid">
+      <div class="about-text reveal">
+        <p>I'm a third-year engineering student at <strong>INSAT</strong>, specializing in Computer Networks and Telecommunications. Came in through the MPI preparatory cycle — ranked in the top tier nationally in Math, Physics, and CS.</p>
+        <p>The thing that defines me is that I can't just <strong>read</strong> about something and leave it there. The Wi-Fi spectrum analyzer started because I wanted to actually <strong>see</strong> RF interference on a channel map. The malware detector started because I kept wondering what malicious code <em>looks like</em> if you convert it to an image.</p>
+        <p>I did real network administration at <strong>IBITEK Group</strong> — not shadowing. Actual VLAN configuration, Wireshark packet inspection on live production traffic, Bash scripts that ran on their servers. I know what it means when infrastructure breaks at a bad time. <span class="comment">// and I know how to fix it</span></p>
+        <p>Right now I'm looking for a summer internship in <strong>DevOps, Cloud, IoT infrastructure, or Network security</strong> — somewhere I can close the gap between what I understand and what I can operate at scale.</p>
+      </div>
+      <div class="reveal d2">
+        <div class="sidebar-panel">
+          <div class="sp-head"><span>//</span> sys-info</div>
+          <div class="sp-body">
+            <div class="sp-row"><span class="sp-key">school</span><span class="sp-val">INSAT, Tunis</span></div>
+            <div class="sp-row"><span class="sp-key">degree</span><span class="sp-val">State Engineering — Networks &amp; Telecom</span></div>
+            <div class="sp-row"><span class="sp-key">year</span><span class="sp-val">2024 – 2028</span></div>
+            <div class="sp-row"><span class="sp-key">email</span><span class="sp-val"><a href="mailto:ahmed.benkilani@insat.ucar.tn">ahmed.benkilani@insat.ucar.tn</a></span></div>
+            <div class="sp-row"><span class="sp-key">github</span><span class="sp-val"><a href="https://github.com/ahmedbk3" target="_blank">ahmedbk3</a></span></div>
+            <div class="sp-row"><span class="sp-key">linkedin</span><span class="sp-val"><a href="https://linkedin.com/in/ahmed-ben-kilani" target="_blank">ahmed-ben-kilani</a></span></div>
+            <div class="sp-row"><span class="sp-key">phone</span><span class="sp-val">+216 58 449 330</span></div>
+            <div class="sp-row">
+              <span class="sp-key">languages</span>
+              <span class="sp-val">
+                <div class="lang-bar">
+                  <div class="lb-row"><span class="lb-name">Arabic</span><div class="lb-track"><div class="lb-fill bright" style="width:100%"></div></div><span class="lb-pct">Native</span></div>
+                  <div class="lb-row"><span class="lb-name">French</span><div class="lb-track"><div class="lb-fill bright" style="width:98%"></div></div><span class="lb-pct">C2</span></div>
+                  <div class="lb-row"><span class="lb-name">English</span><div class="lb-track"><div class="lb-fill bright" style="width:88%"></div></div><span class="lb-pct">C1</span></div>
+                  <div class="lb-row"><span class="lb-name">German</span><div class="lb-track"><div class="lb-fill" style="width:20%"></div></div><span class="lb-pct">A1</span></div>
+                </div>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="container">
+    <div class="sec-label reveal" data-cmd="lshw --short">
+      <div class="sec-h">Technical Stack</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="skills-os reveal">
+      <div class="skill-block">
+        <div class="skill-cat">Networking &amp; Protocols</div>
+        <div class="skill-items">
+          <span class="sk hot">TCP/IP</span><span class="sk hot">VLAN / Inter-VLAN</span><span class="sk hot">OSPF</span><span class="sk hot">802.11 / Wi-Fi</span><span class="sk hot">Wireshark</span><span class="sk">UDP</span><span class="sk">DHCP / DNS</span><span class="sk">VPN</span><span class="sk">CCNA Prep</span><span class="sk">OSI Model</span>
+        </div>
+      </div>
+      <div class="skill-block">
+        <div class="skill-cat">IoT &amp; Embedded Hardware</div>
+        <div class="skill-items">
+          <span class="sk hot">ESP32</span><span class="sk hot">C / C++</span><span class="sk hot">MQTT</span><span class="sk">Arduino</span><span class="sk">UART / I2C</span><span class="sk">FreeRTOS</span><span class="sk">Sensor integration</span><span class="sk">PCB diagnostics</span><span class="sk">PWM</span>
+        </div>
+      </div>
+      <div class="skill-block">
+        <div class="skill-cat">Data &amp; Software</div>
+        <div class="skill-items">
+          <span class="sk warm">Python</span><span class="sk warm">Pandas / NumPy</span><span class="sk warm">CNN / Deep Learning</span><span class="sk warm">ONNX</span><span class="sk">SQL</span><span class="sk">Java</span><span class="sk">JavaScript</span><span class="sk">Bash scripting</span><span class="sk">PyPI packaging</span>
+        </div>
+      </div>
+      <div class="skill-block">
+        <div class="skill-cat">Systems &amp; DevOps</div>
+        <div class="skill-items">
+          <span class="sk warm">Linux (Advanced)</span><span class="sk warm">Docker</span><span class="sk">Git</span><span class="sk">Cisco Packet Tracer</span><span class="sk">Debian / Ubuntu</span><span class="sk">Windows Server</span><span class="sk">Bash automation</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="container">
+    <div class="sec-label reveal" data-cmd="ls -la ~/projects">
+      <div class="sec-h">Projects</div>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="proj-table-header reveal">
+      <span>#</span>
+      <span>name / description</span>
+      <span>status</span>
+      <span>stack</span>
+      <span>tags</span>
+      <span>links</span>
+    </div>
+
+    <!-- Malviz -->
+    <div class="proj-row reveal" onclick="toggleProject(this)">
+      <span class="proj-idx">001</span>
+      <div class="proj-main">
+        <div class="proj-name">Malviz</div>
+        <div class="proj-short">PE binary → grayscale image → CNN malware family classifier. ONNX inference, no GPU needed. Published on PyPI.</div>
+      </div>
+      <div class="proj-status"><span class="pst active">WIP</span><br><span class="pst live" style="margin-top:4px;display:inline-block">PyPI</span></div>
+      <div class="proj-stack"><span class="stk">Python</span><span class="stk">CNN</span><span class="stk">ONNX</span><span class="stk">PyPI</span></div>
+      <div class="proj-stack"><span class="stk">Security</span><span class="stk">Deep Learning</span><span class="stk">CLI</span></div>
+      <div class="proj-links-row">
+        <a class="hl" href="https://github.com/ahmedbk3" target="_blank" onclick="event.stopPropagation()">GH</a>
+        <a class="hl" href="https://pypi.org/project/malvizv1/" target="_blank" onclick="event.stopPropagation()">PyPI</a>
+      </div>
+      <!-- EXPANDED DETAIL -->
+      <div class="proj-detail">
+        <div class="detail-grid">
+          <div class="detail-section">
+            <div class="detail-head">// how it works</div>
+            <ul class="detail-bullets">
+              <li>Loads a PE executable binary as raw bytes</li>
+              <li>Reshapes byte array into 2D matrix → renders as grayscale image</li>
+              <li>Malware families have distinct visual signatures — patterns emerge from code structure</li>
+              <li>CNN trained on labeled dataset classifies family from the image</li>
+              <li>ONNX export: inference runs on any CPU, zero PyTorch dependency at runtime</li>
+            </ul>
+          </div>
+          <div class="detail-section">
+            <div class="detail-head">// why it matters</div>
+            <ul class="detail-bullets">
+              <li>Deployable anywhere: <code>pip install malviz</code> — no GPU required</li>
+              <li>CLI interface designed for security audit workflows</li>
+              <li>Technique borrowed from academic malware visualization research (Nataraj et al.)</li>
+              <li>Shows intersection of networking security + ML — atypical for a 3rd-year student</li>
+            </ul>
+          </div>
+        </div>
+        <div class="gallery-strip">
+          <div class="gallery-head">// screenshots</div>
+          <div class="gallery-scroll">
+            <img src="malviz/screenshot1.jpg" alt="CLI output" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+            <img src="malviz/confusion_matrix.png" alt="CNN confusion matrix" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+            <img src="malviz/byte_visualization.jpg" alt="Binary to image" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+            <img src="malviz/pypi_page.png" alt="PyPI listing" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wi-Fi Spectrum Analyzer -->
+    <div class="proj-row reveal" onclick="toggleProject(this)">
+      <span class="proj-idx">002</span>
+      <div class="proj-main">
+        <div class="proj-name">IoT Wi-Fi Spectrum Analyzer</div>
+        <div class="proj-short">ESP32 in promiscuous mode parses 802.11 management frames, extracts RSSI per channel, Python builds SNR heatmaps.</div>
+      </div>
+      <div class="proj-status"><span class="pst hw">Hardware</span></div>
+      <div class="proj-stack"><span class="stk">ESP32</span><span class="stk">C++</span><span class="stk">Python</span></div>
+      <div class="proj-stack"><span class="stk">802.11</span><span class="stk">RF / RSSI</span><span class="stk">Pandas</span></div>
+      <div class="proj-links-row">
+        <a class="hl" href="https://github.com/ahmedbk3" target="_blank" onclick="event.stopPropagation()">GH</a>
+      </div>
+      <div class="proj-detail">
+        <div class="detail-grid">
+          <div class="detail-section">
+            <div class="detail-head">// hardware layer</div>
+            <ul class="detail-bullets">
+              <li>ESP32 set to promiscuous mode — captures all 2.4GHz 802.11 frames without association</li>
+              <li>C++ firmware hops channels 1–13, extracts SSID, BSSID, channel, RSSI from beacon/probe frames</li>
+              <li>Serial output streamed at 115200 baud to host machine</li>
+            </ul>
+          </div>
+          <div class="detail-section">
+            <div class="detail-head">// software layer</div>
+            <ul class="detail-bullets">
+              <li>Python script ingests serial log via pyserial, Pandas structures per-channel RSSI data</li>
+              <li>Matplotlib renders SNR heatmap + channel utilization bar chart</li>
+              <li>Useful for: finding clear channels, detecting rogue APs, passive deauth attack detection</li>
+              <li>End-to-end: physical RF layer → visual data output with zero cloud dependency</li>
+            </ul>
+          </div>
+        </div>
+        <div class="gallery-strip">
+          <div class="gallery-head">// snapshots</div>
+          <div class="gallery-scroll">
+            <img src="wifi_analyzer/heatmap.png" alt="Channel heatmap" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+            <img src="wifi_analyzer/esp32_setup.jpg" alt="ESP32 with antenna" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+            <img src="wifi_analyzer/serial_output.png" alt="Serial log RSSI" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+            <img src="wifi_analyzer/python_dashboard.png" alt="Python dashboard" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MIDI-over-UDP -->
+    <div class="proj-row reveal" onclick="toggleProject(this)">
+      <span class="proj-idx">003</span>
+      <div class="proj-main">
+        <div class="proj-name">MIDI-over-UDP Smart Lighting</div>
+        <div class="proj-short">Custom UDP protocol syncs MIDI events to LED strips via ESP32 FreeRTOS tasks. Sub-10ms latency, live performance environment.</div>
+      </div>
+      <div class="proj-status"><span class="pst live">Live</span></div>
+      <div class="proj-stack"><span class="stk">Python</span><span class="stk">UDP</span><span class="stk">ESP32</span></div>
+      <div class="proj-stack"><span class="stk">FreeRTOS</span><span class="stk">MIDI</span><span class="stk">PWM</span></div>
+      <div class="proj-links-row">
+        <a class="hl" href="https://github.com/ahmedbk3" target="_blank" onclick="event.stopPropagation()">GH</a>
+      </div>
+      <div class="proj-detail">
+        <div class="detail-grid">
+          <div class="detail-section">
+            <div class="detail-head">// protocol design</div>
+            <ul class="detail-bullets">
+              <li>UDP chosen deliberately over TCP — retransmission latency is worse than a dropped packet in live sync</li>
+              <li>Python host encodes MIDI note-on/off + velocity into compact datagrams (&lt;12 bytes)</li>
+              <li>Last-known-state holdover strategy for packet loss — lights hold current state vs. flickering</li>
+              <li>Tested: sub-10ms end-to-end on local LAN</li>
+            </ul>
+          </div>
+          <div class="detail-section">
+            <div class="detail-head">// embedded side</div>
+            <ul class="detail-bullets">
+              <li>ESP32 UDP socket listener runs as dedicated FreeRTOS task — real-time priority</li>
+              <li>PWM output drives LED channels; brightness mapped from MIDI velocity (0–127 → 0–100%)</li>
+              <li>Demonstrates hardware-software co-design and real-time network constraint reasoning</li>
+            </ul>
+          </div>
+        </div>
+        <div class="gallery-strip">
+          <div class="gallery-head">// demo</div>
+          <div class="gallery-scroll">
+            <img src="midi_lighting/led_strip.jpg" alt="LED strip reacting" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+            <img src="midi_lighting/udp_monitor.png" alt="UDP packet capture" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+            <img src="midi_lighting/midi_controller.jpg" alt="MIDI controller" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+            <img src="midi_lighting/rtos_task.png" alt="FreeRTOS debug" class="gallery-thumb" onclick="openLightbox(this.src,event)">
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- WHAT I'M LEARNING NOW -->
+<section id="now">
+  <div class="container">
+    <div class="sec-label reveal" data-cmd="tail -f learning.log">
+      <div class="sec-h">Currently learning</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="now-panels reveal">
+      <div class="now-panel">
+        <span class="now-icon">☁️</span>
+        <div class="now-title">Cloud &amp; DevOps</div>
+        <p class="now-desc">Getting practical with Docker, container orchestration, and cloud deployment patterns. Understanding how infrastructure scales beyond a single machine.</p>
+        <div class="now-tags">
+          <span class="ntag">Docker</span><span class="ntag">CI/CD</span><span class="ntag">Linux admin</span>
+        </div>
+      </div>
+      <div class="now-panel">
+        <span class="now-icon">🔒</span>
+        <div class="now-title">Network Security</div>
+        <p class="now-desc">Going deeper into offensive/defensive techniques. Packet analysis, intrusion detection, malware classification. The Malviz project is part of this thread.</p>
+        <div class="now-tags">
+          <span class="ntag">Wireshark</span><span class="ntag">SIEM</span><span class="ntag">Malware analysis</span>
+        </div>
+      </div>
+      <div class="now-panel">
+        <span class="now-icon">📶</span>
+        <div class="now-title">5G &amp; Edge IoT</div>
+        <p class="now-desc">Following 5G NR architecture research and edge computing models for IoT. The gap between sensor data and cloud processing is where interesting problems live.</p>
+        <div class="now-tags">
+          <span class="ntag">MQTT</span><span class="ntag">Edge computing</span><span class="ntag">Protocol design</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="container">
+    <div class="sec-label reveal" data-cmd="cat experience.log">
+      <div class="sec-h">Experience</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="exp-grid">
+      <!-- IBITEK -->
+      <div class="exp-card reveal">
+        <div class="exp-head">
+          <span class="exp-org">IBITEK Group</span>
+          <span class="exp-date">Jul – Aug 2025</span>
+        </div>
+        <div class="exp-body">
+          <div class="exp-role">Network Administrator Intern</div>
+          <ul class="exp-pts">
+            <li>Configured L2/L3 switching and routing on live enterprise infrastructure — VLANs, Inter-VLAN routing, access control lists</li>
+            <li>Deep packet inspection with Wireshark to diagnose latency issues in production network environments</li>
+            <li>Bash scripts to automate network health checks running on Debian/Ubuntu production servers</li>
+            <li>Diagnosed and fixed VLAN misconfiguration leaking traffic between segments in production</li>
+          </ul>
+          <!-- Carousel -->
+          <div class="carousel-wrap" id="c1">
+            <div class="carousel-slides">
+              <img src="ibitek/1.jpg" alt="IBITEK Office" class="c-slide active">
+              <img src="ibitek/2.jpg" alt="Network Rack" class="c-slide">
+              <img src="ibitek/3.jpg" alt="Team Meeting" class="c-slide">
+              <img src="ibitek/4.jpg" alt="Wireshark" class="c-slide">
+              <img src="ibitek/6.jpg" alt="IBITEK" class="c-slide">
+              <img src="ibitek/8.png" alt="IBITEK" class="c-slide">
+              <img src="ibitek/9.png" alt="IBITEK" class="c-slide">
+              <img src="ibitek/10.jpg" alt="IBITEK" class="c-slide">
+              <img src="ibitek/11.png" alt="IBITEK" class="c-slide">
+            </div>
+            <div class="c-controls">
+              <button class="c-btn prev" onclick="cPrev('c1')">◀ prev</button>
+              <div class="c-dots" id="c1-dots"></div>
+              <button class="c-btn next" onclick="cNext('c1')">next ▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IEEE -->
+<div class="exp-card reveal d2">
+  <div class="exp-head">
+    <span class="exp-org">IEEE PESxPELS — INSAT</span>
+    <span class="exp-date">2025 – Present</span>
+  </div>
+  <div class="exp-body">
+    <div class="exp-role">Media Manager — NRTF 3.0</div>
+<ul class="exp-pts">
+  <li>Media Manager for NRTF 3.0 (National Renewable Technologies Forum) — national-scale engineering event organized by IEEE PES XPeL INSAT</li>
+  <li>Handled all <strong style="color:var(--bright)">graphic design</strong> — event posters, sponsor decks, social media visuals, and branded assets</li>
+  <li>Produced and edited <strong style="color:var(--bright)">video content</strong> — event recap reels, promotional clips, and live coverage</li>
+  <li>Built the full <strong style="color:var(--bright)">visual identity</strong> of the event from scratch — typography, color system, layout guidelines</li>
+  <li>Managed post-event media publishing and digital communication across platforms</li>
+</ul>
+    <!-- Carousel -->
+    <div class="carousel-wrap" id="c2">
+      <div class="carousel-slides">
+        <img src="ieee/1.png" alt="NRTF 3.0" class="c-slide active">
+        <img src="ieee/2.png" alt="NRTF 3.0" class="c-slide">
+        <img src="ieee/3.png" alt="NRTF 3.0" class="c-slide">
+        <img src="ieee/4.png" alt="NRTF 3.0" class="c-slide">
+      </div>
+      <div class="c-controls">
+        <button class="c-btn prev" onclick="cPrev('c2')">◀ prev</button>
+        <div class="c-dots" id="c2-dots"></div>
+        <button class="c-btn next" onclick="cNext('c2')">next ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+    </div>
+
+    <!-- Education -->
+    <div class="edu-grid reveal" style="margin-top:2rem">
+      <div class="edu-item">
+        <div class="edu-school">INSAT</div>
+        <div class="edu-deg">State Engineering Degree<br>Computer Networks &amp; Telecommunications</div>
+        <div class="edu-note">Network Architecture · Embedded C/C++ · Linux Admin · DB Systems · Statistics for Data Science</div>
+        <div class="edu-yr">2024 – 2028</div>
+      </div>
+      <div class="edu-item">
+        <div class="edu-school">INSAT — Preparatory Cycle</div>
+        <div class="edu-deg">Integrated Prep · MPI track<br>Math · Physics · Computer Science</div>
+        <div class="edu-note">Ranked in top tier of national competitive entry examination</div>
+        <div class="edu-yr">2022 – 2024</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="container">
+    <div class="sec-label reveal" data-cmd="sendmail -v recruiter@company.com">
+      <div class="sec-h">Contact</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-text reveal">
+        <p>I'm looking for a summer internship starting <strong>June 2026</strong> in <strong>DevOps, Cloud infrastructure, IoT networking, or Network security</strong>. Ideally somewhere with real systems and people who care about getting things right at the protocol level.</p>
+        <p>If you're building something interesting or have a fit, reach out directly. I respond fast.</p>
+        <div class="avail-block">
+          <div class="avail-head">// availability</div>
+          <p class="avail-text">Available from <strong>June 15, 2026</strong>. Duration: 1–2 months. Location: Tunis or remote.</p>
+        </div>
+      </div>
+      <div class="reveal d2">
+        <div class="contact-term">
+          <div class="contact-term-bar">// contact-info.json</div>
+          <div class="contact-term-body">
+            <div class="ct-row"><span class="ct-key">email</span><span class="ct-val"><a href="mailto:ahmed.benkilani@insat.ucar.tn">ahmed.benkilani@insat.ucar.tn</a></span></div>
+            <div class="ct-row"><span class="ct-key">phone</span><span class="ct-val"><a href="tel:+21658449330">+216 58 449 330</a></span></div>
+            <div class="ct-row"><span class="ct-key">github</span><span class="ct-val"><a href="https://github.com/ahmedbk3" target="_blank">github.com/ahmedbk3</a></span></div>
+            <div class="ct-row"><span class="ct-key">linkedin</span><span class="ct-val"><a href="https://linkedin.com/in/ahmed-ben-kilani" target="_blank">ahmed-ben-kilani</a></span></div>
+            <div class="ct-row"><span class="ct-key">location</span><span class="ct-val">Centre Urbain Nord, Tunis, Tunisia</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- #app -->
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-l">ahmed@insat — <span>portfolio v2.0</span> — built by hand</span>
+  <div class="footer-r">
+    <a href="https://github.com/ahmedbk3" target="_blank">GitHub</a>
+    <a href="https://linkedin.com/in/ahmed-ben-kilani" target="_blank">LinkedIn</a>
+    <a href="mailto:ahmed.benkilani@insat.ucar.tn">Email</a>
+  </div>
+</footer>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <span class="lb-close" onclick="closeLightbox()">×</span>
+  <img id="lb-img" src="" alt="">
+</div>
+
+<script>
+/* =============================================
+   BOOT SEQUENCE
+============================================= */
+const boot = document.getElementById('boot-screen');
+const app  = document.getElementById('app');
+
+setTimeout(() => {
+  boot.classList.add('fade-out');
+  app.style.opacity = '1';
+  setTimeout(() => boot.classList.add('hidden'), 600);
+}, 4200);
+
+/* =============================================
+   CURSOR
+============================================= */
+const cur = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cur.style.left = e.clientX + 'px';
+  cur.style.top  = e.clientY + 'px';
+});
+document.querySelectorAll('a, button, .proj-row, .nav-tab, .gallery-thumb').forEach(el => {
+  el.addEventListener('mouseenter', () => cur.classList.add('link'));
+  el.addEventListener('mouseleave', () => cur.classList.remove('link'));
+});
+
+/* =============================================
+   CLOCK
+============================================= */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('nav-clock').textContent =
+    [now.getHours(), now.getMinutes(), now.getSeconds()]
+      .map(n => String(n).padStart(2,'0')).join(':');
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+/* =============================================
+   NAV — active section highlight
+============================================= */
+const sections = document.querySelectorAll('section[id]');
+const navTabs  = document.querySelectorAll('.nav-tab');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 120) current = s.id;
+  });
+  navTabs.forEach(t => t.classList.toggle('active', t.getAttribute('href') === '#' + current));
+});
+
+/* =============================================
+   REVEAL ON SCROLL
+============================================= */
+const revEls = document.querySelectorAll('.reveal');
+const revObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('vis'); revObs.unobserve(e.target); }
+  });
+}, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+revEls.forEach(el => revObs.observe(el));
+
+/* =============================================
+   PROJECT ROW EXPAND
+============================================= */
+function toggleProject(row) {
+  const wasOpen = row.classList.contains('open');
+  document.querySelectorAll('.proj-row.open').forEach(r => r.classList.remove('open'));
+  if (!wasOpen) row.classList.add('open');
+}
+
+/* =============================================
+   LIGHTBOX
+============================================= */
+function openLightbox(src, e) {
+  e.stopPropagation();
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+
+/* =============================================
+   CAROUSEL
+============================================= */
+const carousels = {};
+
+function initCarousel(id) {
+  const wrap   = document.getElementById(id);
+  if (!wrap) return;
+  const slides = wrap.querySelectorAll('.c-slide');
+  const dotsEl = document.getElementById(id + '-dots');
+  let idx = 0, timer;
+
+  dotsEl.innerHTML = '';
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'c-dot' + (i === 0 ? ' on' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  });
+
+  function goTo(n) {
+    slides[idx].classList.remove('active');
+    dotsEl.children[idx].classList.remove('on');
+    idx = (n + slides.length) % slides.length;
+    slides[idx].classList.add('active');
+    dotsEl.children[idx].classList.add('on');
+    resetTimer();
+  }
+  function resetTimer() {
+    clearInterval(timer);
+    timer = setInterval(() => goTo(idx + 1), 5000);
+  }
+
+  carousels[id] = { goTo, slides };
+  resetTimer();
+  wrap.addEventListener('mouseenter', () => clearInterval(timer));
+  wrap.addEventListener('mouseleave', resetTimer);
+}
+
+function cPrev(id) { const c = carousels[id]; if (c) c.goTo(Array.from(c.slides).findIndex(s => s.classList.contains('active')) - 1); }
+function cNext(id) { const c = carousels[id]; if (c) c.goTo(Array.from(c.slides).findIndex(s => s.classList.contains('active')) + 1); }
+
+initCarousel('c1');
+initCarousel('c2');
+</script>
+</body>
+</html>
