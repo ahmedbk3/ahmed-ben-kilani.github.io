@@ -38,7 +38,7 @@
    RESET & BASE
 ============================================= */
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth;overflow-x: hidden; }
 
 body {
   background: var(--black);
@@ -693,6 +693,7 @@ footer {
 /* =============================================
    RESPONSIVE
 ============================================= */
+/* TO */
 @media(max-width:900px) {
   .hero-inner { grid-template-columns:1fr; }
   .hero-right { order:-1; }
@@ -700,9 +701,23 @@ footer {
   .skills-os { grid-template-columns:1fr; }
   .now-panels { grid-template-columns:1fr; }
   .edu-grid { grid-template-columns:1fr; }
-  .proj-table-header, .proj-row { grid-template-columns:30px 1fr 80px; }
-  .proj-row > *:nth-child(n+5) { display:none; }
+  .proj-table-header { display:none; }
+  .proj-row { grid-template-columns:30px 1fr; display:flex; flex-direction:column; }
+  .proj-row > *:nth-child(n+4) { display:none; }
   .nav-center { display:none; }
+  .container { padding: 0 1.25rem; }
+  .hero-wrap { padding: 2rem 0; }
+  .term-body { padding: 1rem; font-size:13px; }
+  .hero-name { font-size: clamp(2rem, 8vw, 3rem); }
+  .hero-badges { gap: 6px; }
+  .badge { padding: 6px 10px; font-size:13px; }
+  .hero-links-row { gap:6px; }
+  .hl { font-size:12px; padding: 5px 10px; }
+  .exp-grid { grid-template-columns:1fr; }
+  .now-panels { grid-template-columns:1fr; }
+  .carousel-wrap { max-width:100%; }
+  .nav-links { display:none; }
+  section { padding: 3rem 0; }
 }
 </style>
 </head>
